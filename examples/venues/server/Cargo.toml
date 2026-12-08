@@ -1,0 +1,12 @@
+[package]
+name = "venues-example"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+rust-rsc = { path = "../../../crates/rust-rsc", features = ["axum"] }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["fs"] }

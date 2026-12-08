@@ -1,0 +1,17 @@
+{
+  "name": "rust-rsc-compat",
+  "private": true,
+  "type": "module",
+  "description": "Checks rust-rsc output against React's official Flight server and client.",
+  "scripts": {
+    "fixtures": "cd .. && cargo run -q -p rust-rsc --example compat_fixtures -- compat/out/rust && cargo run -q -p rust-rsc --example compat_fixtures -- compat/out/rust-dev --dev",
+    "reference": "NODE_ENV=production node --conditions react-server reference.mjs out/react",
+    "check": "NODE_ENV=production node check.mjs && NODE_ENV=development node check.mjs",
+    "test": "npm run fixtures && npm run reference && npm run check"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-server-dom-webpack": "19.3.1"
+  }
+}

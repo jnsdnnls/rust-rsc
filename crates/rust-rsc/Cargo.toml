@@ -1,0 +1,30 @@
+[package]
+name = "rust-rsc"
+description = "React Server Components for Rust: write server components in Rust, render them with React in the browser."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["react", "rsc", "server-components", "flight", "axum"]
+categories = ["web-programming", "template-engine"]
+
+[features]
+default = []
+axum = ["dep:axum", "dep:http"]
+
+[dependencies]
+bytes = "1"
+futures = { version = "0.3", default-features = false, features = ["std", "alloc"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+axum = { version = "0.8", optional = true, default-features = false }
+http = { version = "1", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+serde = { version = "1", features = ["derive"] }
+
+[[example]]
+name = "compat_fixtures"

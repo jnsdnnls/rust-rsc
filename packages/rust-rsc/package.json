@@ -1,0 +1,37 @@
+{
+  "name": "rust-rsc",
+  "version": "0.1.0",
+  "description": "Render React Server Components from a Rust backend (the browser side of the rust-rsc crate).",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jnsdnnls/rust-rsc",
+    "directory": "packages/rust-rsc"
+  },
+  "keywords": ["react", "rsc", "server-components", "rust", "flight"],
+  "sideEffects": ["./dist/registry.js", "./dist/index.js"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-server-dom-webpack": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-server-dom-webpack": "19.3.1",
+    "typescript": "^5.9.0"
+  }
+}
