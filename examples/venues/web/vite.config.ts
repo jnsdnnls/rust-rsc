@@ -15,6 +15,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: { '/rsc': 'http://127.0.0.1:3001' },
+    // The Rust server serves the page and loads the scripts from here.
+    origin: 'http://localhost:5173',
   },
 });

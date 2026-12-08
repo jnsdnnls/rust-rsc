@@ -11,27 +11,39 @@ npm install rust-rsc react react-dom react-server-dom-webpack
 
 ## Usage
 
-Register the client components the server refers to by name, then render a
-server route:
+Register the client components the server refers to by name, then start the
+app on the element the Rust server rendered the page into:
 
 ```tsx
-import { createRoot } from 'react-dom/client';
-import { ServerComponent, lazyComponent, registerClientComponents } from 'rust-rsc';
+import { lazyComponent, registerClientComponents, startServerApp } from 'rust-rsc';
 import SearchBox from './SearchBox';
 
 registerClientComponents({
   SearchBox,
   // Loaded on first use, in its own chunk.
-  VenueCard: lazyComponent(() => import('./VenueCard')),
+  FavoriteButton: lazyComponent(() => import('./FavoriteButton')),
 });
 
-createRoot(document.getElementById('root')!).render(
-  <ServerComponent url="/rsc/venues" fallback={<p>Loading…</p>} />,
-);
+startServerApp(document.getElementById('root')!);
 ```
 
-On the Rust side, `client("VenueCard", props! { … })` renders that component
-with props from the server.
+When the server rendered HTML (`render_html` or `render_page` in the crate),
+React hydrates it from the Flight payload inlined in the page; otherwise the
+page is fetched from the current URL and rendered in the browser. On the Rust
+side, `client("SearchBox", props! { … })` renders that component with props
+from the server.
+
+Client components navigate with `useNavigation()`: the next page is loaded
+from the server as Flight inside a transition, so the current page stays
+visible until it is ready. Back and forward buttons work the same way.
+
+```tsx
+const { navigate, isPending } = useNavigation();
+navigate('/?q=gent', { replace: true });
+```
+
+To embed a server component in an existing React app instead, render
+`<ServerComponent url="/rsc/venues" fallback={<p>Loading…</p>} />`.
 
 ## API
 
@@ -39,13 +51,12 @@ with props from the server.
 | --- | --- |
 | `registerClientComponents(map)` | Makes components available under the names the server uses. |
 | `lazyComponent(() => import(…))` | Registers a component that is loaded on first use. The default export is used unless the server asks for a named one. |
+| `startServerApp(container, options?)` | Hydrates a server-rendered page (or renders it) and handles navigation. `options.onRecoverableError` receives hydration errors. |
+| `useNavigation()` | `{ navigate(href, { replace? }), isPending }` inside an app started with `startServerApp`. |
 | `<ServerComponent url fallback>` | Fetches and renders a server component. Suspense boundaries inside it keep streaming in. |
 | `fetchServerComponent(url, init?)` | The underlying fetch: a promise of the React tree. |
 | `loadServerComponent(url)` | Like `fetchServerComponent`, but cached per URL (what `<ServerComponent>` uses). |
 | `invalidateServerComponent(url?)` | Drops a cached URL (or all of them) so the next render fetches it again. |
-
-To refresh a page while keeping the current one visible, change the `url`
-inside `startTransition`.
 
 ## Notes
 

@@ -12,7 +12,8 @@
 // so it must load first: this also tests the npm package.
 import { registerClientComponents } from '../packages/rust-rsc/dist/registry.js';
 import { createElement as h, use, Component } from 'react';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { caseNames as cases, reactDir, streamOf } from './shared.mjs';
 
 const { createFromReadableStream } = await import('react-server-dom-webpack/client.browser');
 const { prerender } = await import('react-dom/static.edge');
@@ -32,11 +33,13 @@ function Stars({ value, max, min }) {
 registerClientComponents({ VenueCard, Stars });
 
 // Exact byte-for-byte parity is expected for these cases. The others differ
-// on purpose: rust-rsc adds fields to error rows for React's dev client, and
-// sends long strings as JSON rather than `T` text rows.
+// on purpose: rust-rsc adds fields to error rows for React's dev client,
+// sends long strings as JSON rather than `T` text rows, and doesn't send
+// React's preload hints (`:HL` rows, e.g. for images).
 const EXACT = new Set([
   'simple', 'client-cards', 'keyed-list', 'suspense', 'suspense-order', 'nested', 'fragment',
-  'special-values', 'text-escaping', 'client-children',
+  'special-values', 'text-escaping', 'client-children', 'forms', 'svg-table', 'texts',
+  'head', 'client-fallback', 'table-suspense',
 ]);
 
 class Boundary extends Component {
@@ -47,16 +50,6 @@ class Boundary extends Component {
       ? h('p', { 'data-error': this.state.error.digest ?? '' }, 'error boundary')
       : this.props.children;
   }
-}
-
-function streamOf(text) {
-  return new ReadableStream({
-    start(controller) {
-      // Feed row by row, like a network stream.
-      for (const row of text.split(/(?<=\n)/)) controller.enqueue(new TextEncoder().encode(row));
-      controller.close();
-    },
-  });
 }
 
 async function toHtml(payload, { captureWarnings = false } = {}) {
@@ -81,8 +74,6 @@ async function toHtml(payload, { captureWarnings = false } = {}) {
 
 const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development';
 const rustDir = new URL(mode === 'production' ? './out/rust/' : './out/rust-dev/', import.meta.url);
-const reactDir = new URL('./out/react/', import.meta.url);
-const cases = readdirSync(reactDir).filter((f) => f.endsWith('.rsc')).map((f) => f.slice(0, -4)).sort();
 
 let failed = 0;
 console.log(`React ${(await import('react')).version} (${mode} client)\n`);

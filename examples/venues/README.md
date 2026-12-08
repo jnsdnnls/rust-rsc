@@ -2,14 +2,19 @@
 
 A wedding-venue search page whose server components are written in Rust.
 
-- `server/`: an Axum server on port 3001. `GET /rsc/venues?q=…` streams the
-  page as React's Flight format (`src/pages.rs` holds the components).
-- `web/`: a Vite + React app that renders the stream with `<ServerComponent>`
-  and provides the two client components: `VenueCard` (a favorite toggle) and
-  `SearchBox` (changes the URL, which re-fetches the page in a transition).
+- `server/`: an Axum server on port 3001. `GET /?q=…` renders the page as
+  HTML for a page load and as React's Flight format for a navigation
+  (`render_page`). `src/pages.rs` holds the components; `src/shell.rs` loads
+  the web app's `index.html` that the page is rendered into.
+- `web/`: a Vite + React app that hydrates the page (`startServerApp`) and
+  provides the two client components: `FavoriteButton` (a toggle with state in
+  the browser) and `SearchBox` (searches as you type with `useNavigation`).
 
-What streams: the page shell arrives first. Each card's reviews stream in on
-their own, and "Free this weekend" comes last.
+What streams: the page with the venue cards arrives first, already readable
+without JavaScript. Each card's reviews stream in on their own, and "Free this
+weekend" comes last. Until the client components have loaded, the server
+renders their fallbacks: a disabled heart, and a plain search form that works
+without JavaScript.
 
 ## Run it
 
@@ -19,17 +24,29 @@ Build the npm package once (the web app links to it):
 cd packages/rust-rsc && npm install && npm run build
 ```
 
-Then, in two terminals:
+For development, in two terminals:
 
 ```sh
-cargo run -p venues-example                 # Rust server on :3001
-cd examples/venues/web && npm install && npm run dev   # Vite on :5173
+cd examples/venues/web && npm install && npm run dev   # Vite on :5173, for the scripts
+cargo run -p venues-example                            # the page on :3001
 ```
 
-Open http://localhost:5173. Vite proxies `/rsc` to the Rust server.
+Open http://127.0.0.1:3001. Debug builds render into `web/index.html` and
+load the scripts from Vite's dev server, with hot reload.
 
-To run without Vite, build the web app (`npm run build` in `web/`) and open
-http://127.0.0.1:3001: the Rust server also serves `web/dist`.
+Release builds render into the built `web/dist/index.html` and serve its
+assets themselves:
+
+```sh
+cd examples/venues/web && npm run build
+cargo run -p venues-example --release
+```
 
 In debug builds the server runs rust-rsc in dev mode, so error messages reach
 the browser. Release builds send only error digests.
+
+## Browser test
+
+With the server running, `npm run e2e` in `web/` checks in Chrome that the page
+works without JavaScript and that React hydrates it without errors or
+warnings. CI runs it against the release build.

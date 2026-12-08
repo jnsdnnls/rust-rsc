@@ -92,7 +92,14 @@ pub struct SuspenseNode {
 }
 
 /// Content that will be ready later.
-pub struct Lazy(pub(crate) LazyFuture);
+pub struct Lazy(pub(crate) LazyState);
+
+/// A lazy node starts out as a future. When it is serialized, the future is
+/// handed to the renderer and the node keeps only the row id it streams as.
+pub(crate) enum LazyState {
+    Future(LazyFuture),
+    Scheduled(u32),
+}
 
 /// An error raised while producing streamed content.
 ///
@@ -287,11 +294,11 @@ impl<T: IntoNode, E: fmt::Display + 'static> IntoRenderResult for Result<T, E> {
 ///
 /// A `key` prop is used as the React key, like in JSX.
 pub fn el(tag: impl Into<String>, props: impl IntoProps, children: impl IntoChildren) -> Node {
-    build_element(
+    Node::Element(Box::new(build_element(
         ElementType::Host(tag.into()),
         props.into_props(),
         children.into_children(),
-    )
+    )))
 }
 
 /// A client component: rendered by React in the browser, so it can use state,
@@ -301,10 +308,18 @@ pub fn el(tag: impl Into<String>, props: impl IntoProps, children: impl IntoChil
 /// in the browser (from the `rust-rsc` npm package).
 ///
 /// ```
-/// use rust_rsc::{client, props};
+/// use rust_rsc::{client, el, props};
 ///
 /// let card = client("VenueCard", props! { name: "Kasteel", capacity: 120 });
+///
+/// // HTML to show until the component has loaded in the browser:
+/// let button = client("FavoriteButton", props! {}).fallback(el("button", (), "♡"));
 /// ```
+///
+/// Client components can only render in the browser, so each one sits in its
+/// own Suspense boundary. With server-side HTML ([`render_html`](crate::render_html))
+/// the boundary shows its fallback (empty unless set with [`Node::fallback`])
+/// until the browser has rendered the component.
 pub fn client(name: impl Into<String>, props: impl IntoProps) -> Node {
     client_with_children(name, props, ())
 }
@@ -316,14 +331,7 @@ pub fn client_with_children(
     props: impl IntoProps,
     children: impl IntoChildren,
 ) -> Node {
-    build_element(
-        ElementType::Client(ClientReference {
-            id: name.into(),
-            export: "default".into(),
-        }),
-        props.into_props(),
-        children.into_children(),
-    )
+    client_export(name, "default", props, children)
 }
 
 /// A client component that uses a named export instead of the default one.
@@ -333,17 +341,22 @@ pub fn client_export(
     props: impl IntoProps,
     children: impl IntoChildren,
 ) -> Node {
-    build_element(
+    let mut element = build_element(
         ElementType::Client(ClientReference {
             id: module.into(),
             export: export.into(),
         }),
         props.into_props(),
         children.into_children(),
-    )
+    );
+    Node::Suspense(Box::new(SuspenseNode {
+        key: element.key.take(),
+        fallback: Node::Empty,
+        content: Node::Element(Box::new(element)),
+    }))
 }
 
-fn build_element(kind: ElementType, mut props: Props, children: Vec<Node>) -> Node {
+fn build_element(kind: ElementType, mut props: Props, children: Vec<Node>) -> Element {
     let key = match props.remove("key") {
         Some(Value::String(s)) => Some(s),
         Some(Value::Int(i)) => Some(i.to_string()),
@@ -352,12 +365,12 @@ fn build_element(kind: ElementType, mut props: Props, children: Vec<Node>) -> No
     };
     // Refs cannot cross from server to client.
     props.remove("ref");
-    Node::Element(Box::new(Element {
+    Element {
         kind,
         key,
         props,
         children,
-    }))
+    }
 }
 
 /// A Suspense boundary. `fallback` shows straight away; `content` is an async
@@ -393,9 +406,9 @@ where
     F: Future + Send + 'static,
     F::Output: IntoRenderResult,
 {
-    Node::Lazy(Lazy(Box::pin(
-        async move { content.await.into_render_result() },
-    )))
+    Node::Lazy(Lazy(LazyState::Future(Box::pin(async move {
+        content.await.into_render_result()
+    }))))
 }
 
 /// A list of nodes, for example from an iterator. Give each item a `key`.
@@ -432,6 +445,15 @@ impl Node {
             Node::Element(e) => e.key = Some(key.to_string()),
             Node::Suspense(s) => s.key = Some(key.to_string()),
             _ => {}
+        }
+        self
+    }
+
+    /// Set the fallback of a Suspense boundary, including the boundary around
+    /// a client component (see [`client`]). Has no effect on other nodes.
+    pub fn fallback(mut self, fallback: impl IntoNode) -> Self {
+        if let Node::Suspense(s) = &mut self {
+            s.fallback = fallback.into_node();
         }
         self
     }

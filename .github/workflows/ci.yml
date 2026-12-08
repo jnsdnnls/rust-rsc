@@ -56,3 +56,9 @@ jobs:
       - name: Build the venues example web app
         working-directory: examples/venues/web
         run: npm ci && npm run build
+      - name: Browser test of the venues example (server-rendered HTML and hydration)
+        run: |
+          cargo build -p venues-example --release
+          ./target/release/venues-example &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:3001/ > /dev/null && break; sleep 1; done
+          cd examples/venues/web && npm run e2e

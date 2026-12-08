@@ -36,11 +36,13 @@ async fn client_components_are_imported_once() {
             client("VenueCard", props! { name: "Hoeve" }),
         ],
     );
-    // React's server marks async modules with a trailing 1; rust-rsc always
-    // does, so the browser can lazy-load client components.
+    // Each client component sits in its own Suspense boundary (fallback
+    // `null`), and its module is imported once. React's server marks async
+    // modules with a trailing 1; rust-rsc always does, so the browser can
+    // lazy-load client components.
     assert_eq!(
         render_to_string(node).await,
-        "1:I[\"VenueCard\",[],\"default\",1]\n0:[\"$\",\"div\",null,{\"children\":[[\"$\",\"$L1\",null,{\"name\":\"Kasteel\",\"n\":3,\"ok\":true,\"tags\":[\"a\",\"b\"]}],[\"$\",\"$L1\",null,{\"name\":\"Hoeve\"}]]}]\n"
+        "1:\"$Sreact.suspense\"\n2:I[\"VenueCard\",[],\"default\",1]\n0:[\"$\",\"div\",null,{\"children\":[[\"$\",\"$1\",null,{\"fallback\":null,\"children\":[\"$\",\"$L2\",null,{\"name\":\"Kasteel\",\"n\":3,\"ok\":true,\"tags\":[\"a\",\"b\"]}]}],[\"$\",\"$1\",null,{\"fallback\":null,\"children\":[\"$\",\"$L2\",null,{\"name\":\"Hoeve\"}]}]]}]\n"
     );
 }
 
@@ -168,7 +170,7 @@ async fn client_with_server_children() {
     let node = client_with_children("Counter", props! {}, (el("b", (), "kid"), "txt"));
     assert_eq!(
         render_to_string(node).await,
-        "1:I[\"Counter\",[],\"default\",1]\n0:[\"$\",\"$L1\",null,{\"children\":[[\"$\",\"b\",null,{\"children\":\"kid\"}],\"txt\"]}]\n"
+        "1:\"$Sreact.suspense\"\n2:I[\"Counter\",[],\"default\",1]\n0:[\"$\",\"$1\",null,{\"fallback\":null,\"children\":[\"$\",\"$L2\",null,{\"children\":[[\"$\",\"b\",null,{\"children\":\"kid\"}],\"txt\"]}]}]\n"
     );
 }
 
@@ -226,7 +228,7 @@ async fn nested_streaming() {
     let out = render_to_string(node).await;
     assert_eq!(
         out,
-        "1:\"$Sreact.suspense\"\n0:[\"$\",\"$1\",null,{\"fallback\":\"outer…\",\"children\":\"$L2\"}]\n2:[\"$\",\"section\",null,{\"children\":[\"$\",\"$1\",null,{\"fallback\":\"inner…\",\"children\":\"$L3\"}]}]\n4:I[\"Stars\",[],\"default\",1]\n3:[\"$\",\"$L4\",null,{\"value\":4.5}]\n"
+        "1:\"$Sreact.suspense\"\n0:[\"$\",\"$1\",null,{\"fallback\":\"outer…\",\"children\":\"$L2\"}]\n2:[\"$\",\"section\",null,{\"children\":[\"$\",\"$1\",null,{\"fallback\":\"inner…\",\"children\":\"$L3\"}]}]\n4:I[\"Stars\",[],\"default\",1]\n3:[\"$\",\"$1\",null,{\"fallback\":null,\"children\":[\"$\",\"$L4\",null,{\"value\":4.5}]}]\n"
     );
 }
 
@@ -248,7 +250,7 @@ async fn props_can_hold_nodes_objects_and_json() {
     );
     assert_eq!(
         render_to_string(node).await,
-        "1:I[\"Card\",[],\"default\",1]\n0:[\"$\",\"$L1\",null,{\"header\":[\"$\",\"h2\",null,{\"children\":\"Title\"}],\"meta\":{\"a\":1,\"b\":null},\"venue\":{\"name\":\"Kasteel\",\"capacity\":120},\"type\":\"big\"}]\n"
+        "1:\"$Sreact.suspense\"\n2:I[\"Card\",[],\"default\",1]\n0:[\"$\",\"$1\",null,{\"fallback\":null,\"children\":[\"$\",\"$L2\",null,{\"header\":[\"$\",\"h2\",null,{\"children\":\"Title\"}],\"meta\":{\"a\":1,\"b\":null},\"venue\":{\"name\":\"Kasteel\",\"capacity\":120},\"type\":\"big\"}]}]\n"
     );
 }
 

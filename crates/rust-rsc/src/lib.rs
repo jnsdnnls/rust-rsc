@@ -3,20 +3,24 @@
 #![warn(missing_docs)]
 
 mod flight;
+mod html;
 mod node;
+mod render;
 mod value;
 
 #[cfg(feature = "axum")]
 mod axum;
 
-pub use flight::{
-    render, render_to_string, render_to_string_with, render_with, RenderOptions, RscStream,
-    CONTENT_TYPE,
-};
+pub use flight::CONTENT_TYPE;
+pub use html::{HtmlShell, ShellError};
 pub use node::{
     client, client_export, client_with_children, el, fragment, lazy, list, suspense, text,
     ClientReference, Element, ElementType, IntoChildren, IntoNode, IntoRenderResult, Node,
     RenderError, SuspenseNode,
+};
+pub use render::{
+    render, render_html, render_html_to_string, render_page, render_to_string,
+    render_to_string_with, render_with, RenderOptions, RscStream,
 };
 pub use value::{IntoProps, Props, Value};
 

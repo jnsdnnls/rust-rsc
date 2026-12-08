@@ -1,6 +1,6 @@
 //! Server components for the venues page, written in Rust.
 
-use rust_rsc::{client, client_with_children, el, list, props, suspense, Node};
+use rust_rsc::{client, el, list, props, suspense, Node};
 
 use crate::data::{self, Venue};
 
@@ -11,6 +11,7 @@ pub fn venues_page(query: &str) -> Node {
         "main",
         props! { className: "page" },
         (
+            el("title", (), title(query)),
             el(
                 "header",
                 props! { className: "page-header" },
@@ -21,7 +22,7 @@ pub fn venues_page(query: &str) -> Node {
                         props! { className: "muted" },
                         "Rendered in Rust, streamed to React.",
                     ),
-                    client("SearchBox", props! { query: query }),
+                    search_box(query),
                 ),
             ),
             venue_grid(&venues),
@@ -60,21 +61,73 @@ fn venue_grid(venues: &[&'static Venue]) -> Node {
     )
 }
 
-/// A `VenueCard` client component (it keeps the favorite state in the
-/// browser) whose reviews are rendered on the server and stream in later.
+fn title(query: &str) -> String {
+    if query.is_empty() {
+        "Wedding venues · rust-rsc".to_string()
+    } else {
+        format!("“{query}” · Wedding venues · rust-rsc")
+    }
+}
+
+/// The `SearchBox` client component searches as you type. Until its code has
+/// loaded, the page shows a plain form that works without JavaScript.
+fn search_box(query: &str) -> Node {
+    let input = el(
+        "input",
+        props! {
+            className: "search",
+            "type": "search",
+            name: "q",
+            placeholder: "Search by name or city",
+            "aria-label": "Search venues",
+            defaultValue: query,
+        },
+        (),
+    );
+    client("SearchBox", props! { query: query }).fallback(el(
+        "form",
+        props! { method: "get" },
+        input,
+    ))
+}
+
+/// A venue card, rendered on the server. Only the favorite toggle is a client
+/// component; the reviews stream in later.
 fn venue_card(venue: &'static Venue) -> Node {
-    client_with_children(
-        "VenueCard",
-        props! { key: venue.id, name: venue.name, city: venue.city, capacity: venue.capacity },
-        suspense(
+    el(
+        "article",
+        props! { key: venue.id, className: "card" },
+        (
+            el(
+                "header",
+                (),
+                (el("h2", (), venue.name), favorite_button(venue)),
+            ),
             el(
                 "p",
-                props! { className: "rating muted" },
-                "Loading reviews…",
+                props! { className: "muted" },
+                format!("{} · up to {} guests", venue.city, venue.capacity),
             ),
-            reviews(venue),
+            suspense(
+                el(
+                    "p",
+                    props! { className: "rating muted" },
+                    "Loading reviews…",
+                ),
+                reviews(venue),
+            ),
         ),
     )
+}
+
+/// The `FavoriteButton` client component keeps its state in the browser.
+/// Until its code has loaded, the page shows an inactive heart.
+fn favorite_button(venue: &'static Venue) -> Node {
+    client("FavoriteButton", props! { name: venue.name }).fallback(el(
+        "button",
+        props! { className: "favorite", disabled: true, "aria-label": "Favorites are loading" },
+        "♡",
+    ))
 }
 
 async fn reviews(venue: &'static Venue) -> Node {

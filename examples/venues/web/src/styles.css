@@ -27,14 +27,6 @@ body {
   color: var(--text);
 }
 
-.app {
-  transition: opacity 150ms;
-}
-
-.app.pending {
-  opacity: 0.6;
-}
-
 .page {
   max-width: 960px;
   margin: 0 auto;
@@ -63,6 +55,7 @@ body {
 
 .grid {
   display: grid;
+  transition: opacity 150ms;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
   margin-top: 24px;
@@ -116,4 +109,14 @@ body {
 
 .availability h2 {
   font-size: 1.1rem;
+}
+
+/* While a search loads, the current results stay visible but faded. */
+.page:has(form[aria-busy='true']) .grid {
+  opacity: 0.6;
+}
+
+.favorite:disabled {
+  cursor: default;
+  opacity: 0.5;
 }

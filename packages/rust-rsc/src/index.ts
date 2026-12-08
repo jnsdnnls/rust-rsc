@@ -1,26 +1,13 @@
-// The registry must be imported before the Flight client: it installs the
-// globals the client reads when it is first evaluated.
-import './registry.js';
-
 import { Suspense, createElement, use, type ReactNode } from 'react';
-import { createFromFetch } from 'react-server-dom-webpack/client';
+import { fetchServerComponent } from './flight.js';
 
+export { fetchServerComponent } from './flight.js';
+export { startServerApp, useNavigation } from './app.js';
+export type { Navigation, StartServerAppOptions } from './app.js';
 export { lazyComponent, registerClientComponents } from './registry.js';
 export type { ClientComponentEntry, LazyClientComponent } from './registry.js';
 
 const cache = new Map<string, Promise<ReactNode>>();
-
-/**
- * Fetch a server component tree rendered by rust-rsc.
- *
- * Returns a promise you can pass to React's `use()`. Content inside Suspense
- * boundaries keeps streaming in after the promise resolves.
- */
-export function fetchServerComponent(url: string, init?: RequestInit): Promise<ReactNode> {
-  const headers = new Headers(init?.headers);
-  if (!headers.has('Accept')) headers.set('Accept', 'text/x-component');
-  return createFromFetch<ReactNode>(fetch(url, { ...init, headers }));
-}
 
 /**
  * Like `fetchServerComponent`, but remembers the result per URL so React can

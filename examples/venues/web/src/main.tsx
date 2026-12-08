@@ -1,8 +1,5 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { lazyComponent, registerClientComponents } from 'rust-rsc';
+import { lazyComponent, registerClientComponents, startServerApp } from 'rust-rsc';
 
-import { App } from './App';
 import SearchBox from './components/SearchBox';
 import './styles.css';
 
@@ -10,11 +7,8 @@ import './styles.css';
 registerClientComponents({
   SearchBox,
   // Loaded only when the server first renders a card.
-  VenueCard: lazyComponent(() => import('./components/VenueCard')),
+  FavoriteButton: lazyComponent(() => import('./components/FavoriteButton')),
 });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Hydrates the HTML the Rust server rendered into #root.
+startServerApp(document.getElementById('root')!);

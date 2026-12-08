@@ -6,7 +6,7 @@
   "scripts": {
     "fixtures": "cd .. && cargo run -q -p rust-rsc --example compat_fixtures -- compat/out/rust && cargo run -q -p rust-rsc --example compat_fixtures -- compat/out/rust-dev --dev",
     "reference": "NODE_ENV=production node --conditions react-server reference.mjs out/react",
-    "check": "NODE_ENV=production node check.mjs && NODE_ENV=development node check.mjs",
+    "check": "NODE_ENV=production node check.mjs && NODE_ENV=development node check.mjs && NODE_ENV=production node html.mjs",
     "test": "npm run fixtures && npm run reference && npm run check"
   },
   "dependencies": {

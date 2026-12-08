@@ -109,8 +109,12 @@ impl Props {
         self.entries.is_empty()
     }
 
-    pub(crate) fn into_entries(self) -> Vec<(String, Value)> {
-        self.entries
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, &Value)> {
+        self.entries.iter().map(|(k, v)| (k.as_str(), v))
+    }
+
+    pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = (&str, &mut Value)> {
+        self.entries.iter_mut().map(|(k, v)| (k.as_str(), v))
     }
 }
 

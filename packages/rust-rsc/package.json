@@ -9,15 +9,29 @@
     "url": "https://github.com/jnsdnnls/rust-rsc",
     "directory": "packages/rust-rsc"
   },
-  "keywords": ["react", "rsc", "server-components", "rust", "flight"],
-  "sideEffects": ["./dist/registry.js", "./dist/index.js"],
+  "keywords": [
+    "react",
+    "rsc",
+    "server-components",
+    "rust",
+    "flight"
+  ],
+  "sideEffects": [
+    "./dist/registry.js",
+    "./dist/flight.js",
+    "./dist/index.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "src", "README.md"],
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepublishOnly": "npm run build"
@@ -29,6 +43,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-server-dom-webpack": "19.3.1",
